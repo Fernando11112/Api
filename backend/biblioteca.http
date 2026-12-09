@@ -1,0 +1,53 @@
+### Salud
+GET http://localhost:3000/health
+
+### Crear autor
+POST http://localhost:3000/api/v1/authors
+Content-Type: application/json
+
+{
+  "name": "Gabriel Garcia Marquez",
+  "nationality": "Colombiana",
+  "birthYear": 1927
+}
+
+### Listar autores
+GET http://localhost:3000/api/v1/authors
+
+### Crear libro
+# Cambia ID_DEL_AUTOR por el _id que devuelve el autor
+POST http://localhost:3000/api/v1/books
+Content-Type: application/json
+
+{
+  "title": "Cien años de soledad",
+  "isbn": "9780307474728",
+  "authorId": "ID_DEL_AUTOR",
+  "year": 1967
+}
+
+### Listar libros
+GET http://localhost:3000/api/v1/books
+
+### Crear préstamo
+# Cambia ID_DEL_LIBRO por el _id que devuelve el libro
+POST http://localhost:3000/api/v1/loans
+Content-Type: application/json
+
+{
+  "bookId": "ID_DEL_LIBRO",
+  "userName": "Juan Perez",
+  "loanDate": "2026-09-29"
+}
+
+### Listar préstamos
+GET http://localhost:3000/api/v1/loans
+
+### Devolver préstamo
+# Cambia ID_DEL_PRESTAMO por el _id del préstamo
+PUT http://localhost:3000/api/v1/loans/ID_DEL_PRESTAMO
+Content-Type: application/json
+
+{
+  "returned": true
+}

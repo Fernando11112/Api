@@ -1,0 +1,94 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" (click)="navigate('dashboard'); $event.preventDefault()">
+      <span class="brand-mark">B<span>·</span></span>
+      <span><strong>Biblioteca</strong><small>GESTIÓN CULTURAL</small></span>
+    </a>
+    <div class="side-label">MENÚ PRINCIPAL</div>
+    <nav class="nav-list">
+      <button [class.active]="section === 'dashboard'" (click)="navigate('dashboard')"><span class="nav-icon">⌂</span> Resumen</button>
+      <button [class.active]="section === 'books'" (click)="navigate('books')"><span class="nav-icon">▤</span> Libros <span class="nav-count">{{ books.length }}</span></button>
+      <button [class.active]="section === 'authors'" (click)="navigate('authors')"><span class="nav-icon">♙</span> Autores <span class="nav-count">{{ authors.length }}</span></button>
+      <button [class.active]="section === 'loans'" (click)="navigate('loans')"><span class="nav-icon">↗</span> Préstamos <span class="nav-count">{{ activeLoans.length }}</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><span class="help-icon">✦</span><strong>Un espacio para leer</strong><p>Organiza tu colección y mantén cada historia en movimiento.</p></div>
+      <div class="profile"><div class="avatar">B</div><div><strong>Mi biblioteca</strong><small>Administrador</small></div><span class="online-dot"></span></div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">Biblioteca <span>/</span> {{ section === 'dashboard' ? 'Resumen' : section === 'books' ? 'Libros' : section === 'authors' ? 'Autores' : 'Préstamos' }}</div>
+      <div class="top-actions"><span class="api-status"><i></i> Panel de gestión</span><button class="refresh-btn" (click)="refresh()" title="Actualizar datos">↻</button></div>
+    </header>
+
+    <section class="page-content">
+      @if (notice) { <div class="toast success">✓ {{ notice }}</div> }
+      @if (error) { <div class="toast error">! {{ error }}</div> }
+
+      @if (section === 'dashboard') {
+        <div class="welcome-row"><div><p class="eyebrow">TU ESPACIO DE LECTURA</p><h1>Una biblioteca, <em>mil historias.</em></h1><p class="subtitle">Aquí tienes una vista general de tu colección.</p></div><button class="primary-btn" (click)="openBook()">＋ Agregar libro</button></div>
+        <div class="hero-card"><div class="hero-copy"><span class="hero-tag">BIBLIOTECA DIGITAL</span><h2>Cada libro encuentra<br>su próximo lector.</h2><p>Administra tus libros, conoce a tus autores y lleva el control de los préstamos desde un solo lugar.</p><button class="hero-link" (click)="navigate('books')">Explorar colección <span>→</span></button></div><div class="hero-art"><div class="sun"></div><div class="book-stack"><div class="book b-one"></div><div class="book b-two"></div><div class="book b-three"></div><div class="book b-four"></div></div><div class="plant">✳</div></div></div>
+        <div class="section-heading"><div><h2>Vista general</h2><p>Estado actual de tu biblioteca</p></div><span class="live-label"><i></i> Datos de la API</span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total de libros</span><span class="stat-icon green">▤</span></div><strong>{{ books.length }}</strong><small>En toda la colección</small><div class="stat-line"><span style="width:75%"></span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Disponibles</span><span class="stat-icon mint">✓</span></div><strong>{{ availableBooks.length }}</strong><small>Listos para préstamo</small><div class="stat-line mint-line"><span [style.width.%]="books.length ? availableBooks.length / books.length * 100 : 0"></span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Autores</span><span class="stat-icon gold">♙</span></div><strong>{{ authors.length }}</strong><small>En el catálogo</small><div class="stat-line gold-line"><span style="width:58%"></span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Préstamos activos</span><span class="stat-icon blue">↗</span></div><strong>{{ activeLoans.length }}</strong><small>Libros fuera de biblioteca</small><div class="stat-line blue-line"><span [style.width.%]="loans.length ? activeLoans.length / loans.length * 100 : 0"></span></div></article>
+        </div>
+        <div class="bottom-grid"><section class="panel recent-panel"><div class="panel-heading"><div><h3>Últimos libros agregados</h3><p>Tu colección más reciente</p></div><button class="text-btn" (click)="navigate('books')">Ver todos →</button></div>
+          @if (loading) { <div class="empty-state">Cargando colección...</div> }
+          @else if (books.length === 0) { <div class="empty-state"><span>▤</span><strong>Aún no hay libros</strong><p>Agrega el primero para comenzar tu colección.</p><button class="primary-btn small" (click)="openBook()">Agregar libro</button></div> }
+          @else { @for (book of books.slice(0, 4); track book._id) { <div class="recent-book"><div class="mini-cover">{{ book.title.charAt(0).toUpperCase() }}</div><div class="recent-info"><strong>{{ book.title }}</strong><small>{{ authorName(book.authorId) }} · {{ book.year || 'Año no registrado' }}</small></div><span class="status" [class.available]="book.available">{{ book.available ? 'Disponible' : 'Prestado' }}</span></div> } }
+        </section><section class="quote-panel"><span class="quote-mark">“</span><blockquote>Un libro es un sueño que tienes en tus manos.</blockquote><p>— Neil Gaiman</p><div class="quote-decoration">✳</div></section></div>
+      }
+
+      @if (section === 'books') {
+        <div class="page-title-row"><div><p class="eyebrow">CATÁLOGO</p><h1>Libros</h1><p class="subtitle">Administra los títulos de tu colección.</p></div><button class="primary-btn" (click)="openBook()">＋ Nuevo libro</button></div>
+        <div class="toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="search" placeholder="Buscar por título, ISBN o autor..."></div><span class="result-count">{{ filteredBooks.length }} libros</span></div>
+        <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>LIBRO</th><th>ISBN</th><th>AUTOR</th><th>AÑO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+          @for (book of filteredBooks; track book._id) { <tr><td><div class="book-cell"><div class="table-cover">{{ book.title.charAt(0).toUpperCase() }}</div><strong>{{ book.title }}</strong></div></td><td class="muted-cell">{{ book.isbn }}</td><td>{{ authorName(book.authorId) }}</td><td>{{ book.year || '—' }}</td><td><span class="status" [class.available]="book.available">{{ book.available ? 'Disponible' : 'Prestado' }}</span></td><td><div class="actions"><button (click)="openBook(book)" title="Editar">✎</button><button class="danger-action" (click)="removeBook(book)" title="Eliminar">⌫</button></div></td></tr> }
+          @empty { <tr><td colspan="6"><div class="empty-state"><strong>No se encontraron libros</strong><p>Prueba otra búsqueda o agrega un nuevo título.</p></div></td></tr> }
+        </tbody></table></div></div>
+      }
+
+      @if (section === 'authors') {
+        <div class="page-title-row"><div><p class="eyebrow">PERSONAS DETRÁS DE LAS HISTORIAS</p><h1>Autores</h1><p class="subtitle">Conoce y administra los autores de tu biblioteca.</p></div><button class="primary-btn" (click)="openAuthor()">＋ Nuevo autor</button></div>
+        <div class="toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="search" placeholder="Buscar autor o nacionalidad..."></div><span class="result-count">{{ filteredAuthors.length }} autores</span></div>
+        <div class="author-grid">
+          @for (author of filteredAuthors; track author._id) { <article class="author-card"><div class="author-avatar">{{ author.name.charAt(0).toUpperCase() }}</div><div class="author-details"><h3>{{ author.name }}</h3><p>{{ author.nationality }}</p><small>{{ author.birthYear || 'Año no registrado' }}</small></div><div class="author-actions"><button (click)="openAuthor(author)">✎</button><button class="danger-action" (click)="removeAuthor(author)">⌫</button></div><div class="author-books">{{ authorBookCount(author._id) }} libros en la colección</div></article> }
+          @empty { <div class="panel empty-state"><strong>Aún no hay autores</strong><p>Registra autores para asociarlos a tus libros.</p></div> }
+        </div>
+      }
+
+      @if (section === 'loans') {
+        <div class="page-title-row"><div><p class="eyebrow">CIRCULACIÓN</p><h1>Préstamos</h1><p class="subtitle">Controla los libros prestados y sus devoluciones.</p></div><button class="primary-btn" (click)="openLoan()" [disabled]="availableBooks.length === 0">＋ Registrar préstamo</button></div>
+        <div class="loan-summary"><div><span>Préstamos activos</span><strong>{{ activeLoans.length }}</strong></div><div><span>Devoluciones realizadas</span><strong>{{ loans.length - activeLoans.length }}</strong></div><div><span>Libros disponibles</span><strong>{{ availableBooks.length }}</strong></div></div>
+        <div class="toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="search" placeholder="Buscar por persona o libro..."></div><span class="result-count">{{ filteredLoans.length }} registros</span></div>
+        <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>LIBRO</th><th>PRESTATARIO</th><th>FECHA DE PRÉSTAMO</th><th>DEVOLUCIÓN</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+          @for (loan of filteredLoans; track loan._id) { <tr><td><strong>{{ bookTitle(loan.bookId) }}</strong></td><td>{{ loan.userName }}</td><td>{{ loan.loanDate | date:'dd/MM/yyyy' }}</td><td>{{ loan.returnDate ? (loan.returnDate | date:'dd/MM/yyyy') : '—' }}</td><td><span class="status" [class.available]="loan.returned">{{ loan.returned ? 'Devuelto' : 'Activo' }}</span></td><td><div class="actions">@if (!loan.returned) { <button class="return-action" (click)="returnLoan(loan)" title="Registrar devolución">✓</button> }<button class="danger-action" (click)="removeLoan(loan)" title="Eliminar">⌫</button></div></td></tr> }
+          @empty { <tr><td colspan="6"><div class="empty-state"><strong>No hay préstamos registrados</strong><p>Cuando registres un préstamo, aparecerá aquí.</p></div></td></tr> }
+        </tbody></table></div></div>
+      }
+      <footer class="footer"><span>© {{ 2026 }} Biblioteca · Sistema de gestión</span><span>Hecho para disfrutar la lectura <b>✳</b></span></footer>
+    </section>
+  </main>
+</div>
+
+@if (modal) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-heading"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR INFORMACIÓN' : 'NUEVO REGISTRO' }}</p><h2>{{ modal === 'book' ? (editingId ? 'Editar libro' : 'Agregar libro') : modal === 'author' ? (editingId ? 'Editar autor' : 'Agregar autor') : 'Registrar préstamo' }}</h2></div><button class="close-btn" (click)="closeModal()">×</button></div>
+      @if (modal === 'book') {
+        <form (ngSubmit)="saveBook()"><label>Título del libro<input name="title" [(ngModel)]="bookForm.title" required placeholder="Ej. Cien años de soledad"></label><label>ISBN<input name="isbn" [(ngModel)]="bookForm.isbn" required placeholder="Código ISBN"></label><div class="form-row"><label>Autor<select name="authorId" [(ngModel)]="bookForm.authorId" required><option value="" disabled>Selecciona un autor</option>@for (author of authors; track author._id) { <option [value]="author._id">{{ author.name }}</option> }</select></label><label>Año<input type="number" name="year" [(ngModel)]="bookForm.year" min="1"></label></div>@if (!authors.length) { <p class="form-hint">Primero debes registrar al menos un autor.</p> }<div class="modal-actions"><button type="button" class="secondary-btn" (click)="closeModal()">Cancelar</button><button class="primary-btn" [disabled]="saving || !authors.length">{{ saving ? 'Guardando...' : 'Guardar libro' }}</button></div></form>
+      }
+      @if (modal === 'author') {
+        <form (ngSubmit)="saveAuthor()"><label>Nombre completo<input name="name" [(ngModel)]="authorForm.name" required placeholder="Nombre del autor"></label><label>Nacionalidad<input name="nationality" [(ngModel)]="authorForm.nationality" required placeholder="Ej. Colombiana"></label><label>Año de nacimiento<input type="number" name="birthYear" [(ngModel)]="authorForm.birthYear" min="1"></label><div class="modal-actions"><button type="button" class="secondary-btn" (click)="closeModal()">Cancelar</button><button class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando...' : 'Guardar autor' }}</button></div></form>
+      }
+      @if (modal === 'loan') {
+        <form (ngSubmit)="saveLoan()"><label>Libro disponible<select name="bookId" [(ngModel)]="loanForm.bookId" required><option value="" disabled>Selecciona un libro</option>@for (book of availableBooks; track book._id) { <option [value]="book._id">{{ book.title }}</option> }</select></label><label>Nombre del prestatario<input name="userName" [(ngModel)]="loanForm.userName" required placeholder="Nombre de la persona"></label><label>Fecha del préstamo<input type="date" name="loanDate" [(ngModel)]="loanForm.loanDate" required></label><div class="modal-actions"><button type="button" class="secondary-btn" (click)="closeModal()">Cancelar</button><button class="primary-btn" [disabled]="saving || !availableBooks.length">{{ saving ? 'Guardando...' : 'Registrar préstamo' }}</button></div></form>
+      }
+    </section>
+  </div>
+}
